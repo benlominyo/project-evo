@@ -11,6 +11,9 @@ These rules apply to everyone, human or agent, working in this repository.
   or issues here.
 - `.gitignore` blocks everything at the root unless it is listed. Add a new
   top-level path on purpose, in its own reviewed change. Never use `git add -f`.
+- The owner personally reviews every change to `.gitignore` or `.github/`. A
+  pull request can loosen the checks that run on it, so a green check is not
+  enough.
 - Commit with your GitHub noreply email address. Never push with `--no-verify`.
 - If something private is pushed, tell the owner at once. Deleting it in a
   later commit does not remove it from history.
