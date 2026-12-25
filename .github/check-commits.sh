@@ -5,9 +5,11 @@
 set -o pipefail
 fail=0
 
-names=$(git -c core.quotePath=false log --format= --name-only -m "$@" | sort -u) || exit 1
+# Deletions are skipped, so a blocked file that is already public can be removed.
+names=$(git -c core.quotePath=false log --format= --name-only --diff-filter=d -m "$@" | sort -u) || exit 1
 if [ -n "$names" ]; then
-  blocked=$(git check-ignore --no-index --stdin <<<"$names")
+  # Linux treats .PDF and .pdf as different unless told otherwise.
+  blocked=$(git -c core.ignoreCase=true check-ignore --no-index --stdin <<<"$names")
   case $? in
     0) while IFS= read -r name; do echo "blocked file: $name"; done <<<"$blocked"; fail=1 ;;
     1) ;;

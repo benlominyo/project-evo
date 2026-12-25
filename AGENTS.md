@@ -14,6 +14,8 @@ These rules apply to everyone, human or agent, working in this repository.
 - The owner personally reviews every change to `.gitignore` or `.github/`. A
   pull request can loosen the checks that run on it, so a green check is not
   enough.
+- Set your Git `user.name` to your GitHub username. Do not put people's names in
+  branch names.
 - Commit with your GitHub noreply email address. Never push with `--no-verify`.
 - If something private is pushed, tell the owner at once. Deleting it in a
   later commit does not remove it from history.

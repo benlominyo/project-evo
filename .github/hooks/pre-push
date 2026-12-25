@@ -4,13 +4,13 @@
 export LC_ALL=C
 
 terms=$(git config --path evo.privateTerms)
-if [ ! -s "$terms" ] || grep -q '^[[:space:]]*$' "$terms"; then
-  echo "Push blocked: the private word list is not set, missing, empty or has a blank line. See AGENTS.md."
+if [ ! -s "$terms" ] || grep -qE '^$|[[:space:]]$' "$terms"; then
+  echo "Push blocked: the private word list is not set, missing or empty, or has a blank line, trailing spaces or Windows line endings. See AGENTS.md."
   exit 1
 fi
 
 fail=0
-while read -r _ sha _ _; do
+while read -r _ sha ref _; do
   case "$sha" in *[!0]*) ;; *) continue ;; esac # deleting a remote branch
 
   if ! problems=$(bash .github/check-commits.sh "$sha" --not --remotes="$1" 2>&1); then
@@ -18,8 +18,8 @@ while read -r _ sha _ _; do
   fi
 
   # Lockfile hashes are random text and can match a name by chance.
-  log=$(git log -p -m --format='%B' "$sha" --not --remotes="$1") || { echo "Push blocked: could not read commits."; exit 1; }
-  hits=$(grep -vE '"integrity": "sha512-' <<<"$log" | grep -niE -f "$terms")
+  log=$(git log -p -m --format='%an%n%cn%n%B' "$sha" --not --remotes="$1") || { echo "Push blocked: could not read commits."; exit 1; }
+  hits=$(grep -vE '"integrity": "sha512-' <<<"$ref"$'\n'"$log" | grep -niE -f "$terms")
   case $? in
     0) echo "Push blocked: private info in new commits:"; head -20 <<<"$hits"; fail=1 ;;
     1) ;;

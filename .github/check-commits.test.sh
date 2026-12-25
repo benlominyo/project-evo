@@ -56,6 +56,12 @@ case "$out" in *me@example.com*) fail "address stays out of the log" ;; *) pass 
 new_repo; export GIT_COMMITTER_EMAIL=noreply@github.com; commit_file mobile/ok.ts; unset GIT_COMMITTER_EMAIL
 expect_clean "commit made on GitHub"
 
+new_repo; git config core.ignoreCase false; commit_file mobile/Scan.PDF
+expect_blocked "uppercase extension on Linux" "blocked file: mobile/Scan.PDF"
+
+new_repo; commit_file mobile/old.docx; git tag -f base >/dev/null; git rm -q mobile/old.docx; git commit -q -m remove
+expect_clean "removing a blocked file that is already public"
+
 new_repo; run_check no-such-revision
 [ "$code" != 0 ] || fail "unknown revision"
 pass "unknown revision"
@@ -98,6 +104,12 @@ try_text allowed "lockfile hash" '      "integrity": "sha512-testname",' mobile/
 new_push_repo; commit_file mobile/a.ts x "thanks testname"
 expect_push blocked "name in a commit message" main
 
+new_push_repo; git config user.name "Testname Person"; commit_file mobile/a.ts
+expect_push blocked "name as commit author" main
+
+new_push_repo; commit_file mobile/a.ts
+expect_push blocked "name in a branch name" main:testname/login
+
 new_push_repo; git switch -q -c side; commit_file mobile/a.docx; git switch -q main
 expect_push blocked "blocked file on another branch" side
 
@@ -109,6 +121,12 @@ expect_push blocked "word list missing" main
 
 new_push_repo; commit_file mobile/a.ts; echo >> "$repo.words"
 expect_push blocked "word list with a blank line" main
+
+new_push_repo; commit_file mobile/a.ts testname; printf 'testname\r\n' > "$repo.words"
+expect_push blocked "word list with Windows line endings" main
+
+new_push_repo; commit_file mobile/a.ts testname; echo 'testname ' > "$repo.words"
+expect_push blocked "word list with trailing spaces" main
 
 new_push_repo; git push -q origin main:old
 expect_push allowed "deleting a remote branch" --delete old
