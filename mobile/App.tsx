@@ -19,7 +19,7 @@ function HomeScreen() {
       }}
     >
       <Text accessibilityRole="header" style={styles.title}>
-        EVO
+        Evo
       </Text>
       <Text style={styles.body}>Find and join neighborhood cleanups.</Text>
       <Text style={styles.body}>This app is still being built.</Text>
