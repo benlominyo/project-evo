@@ -1,0 +1,27 @@
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  private-files:
+    name: No private files
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      # Catches files added with `git add -f`, which skips .gitignore.
+      - name: Refuse tracked files that .gitignore blocks
+        run: |
+          private_files="$(git ls-files --cached --ignored --exclude-standard)"
+          if [[ -n "$private_files" ]]; then
+            echo "::error::These files must not be committed to this public repo:"
+            echo "$private_files"
+            exit 1
+          fi
