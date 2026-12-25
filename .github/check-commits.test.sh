@@ -1,5 +1,5 @@
 #!/bin/bash
-# Tests check-commits.sh in throwaway repositories.
+# Tests check-commits.sh and the pre-push hook in throwaway repositories.
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(dirname "$here")
 tmp=$(mktemp -d) || exit 1
@@ -59,5 +59,58 @@ expect_clean "commit made on GitHub"
 new_repo; run_check no-such-revision
 [ "$code" != 0 ] || fail "unknown revision"
 pass "unknown revision"
+
+# The hook. The word list is made up, and phone numbers are split so that this
+# file does not trip the real hook.
+new_push_repo() {
+  new_repo
+  git init -q --bare "$repo.git"
+  git remote add origin "$repo.git"
+  git push -q origin main && git fetch -q origin
+  cat > "$repo.words" <<'WORDS'
+testname
+(^|[^a-z])zed([^a-z]|$)
+(^|[^0-9])(\+?254|0)[ -]?[17][0-9]{2}[ -]?[0-9]{3}[ -]?[0-9]{3}([^0-9]|$)
+WORDS
+  git config core.hooksPath "$here/hooks"
+  git config evo.privateTerms "$repo.words"
+}
+
+expect_push() {
+  want=$1; label=$2; shift 2
+  if out=$(git push origin "$@" 2>&1); then got=allowed; else got=blocked; fi
+  [ "$got" = "$want" ] || fail "$label"
+  # A push that fails for another reason must not count as a block.
+  if [ "$want" = blocked ]; then case "$out" in *"Push blocked"*) ;; *) fail "$label" ;; esac; fi
+  pass "$label"
+}
+
+try_text() { new_push_repo; commit_file "${4:-mobile/a.ts}" "$3"; expect_push "$1" "$2" main; }
+
+try_text blocked "name inside a longer word" 'const testnamePhone = 1'
+try_text blocked "short name before an underscore" 'zed_m'
+try_text allowed "short name inside another word" 'zedland'
+try_text allowed "migration timestamp" '20270110080000_events.sql'
+try_text blocked "phone number with spaces" '+254 712 ''345 678'
+try_text blocked "phone number with dashes" '0712-''345-678'
+try_text allowed "lockfile hash" '      "integrity": "sha512-testname",' mobile/package-lock.json
+
+new_push_repo; commit_file mobile/a.ts x "thanks testname"
+expect_push blocked "name in a commit message" main
+
+new_push_repo; git switch -q -c side; commit_file mobile/a.docx; git switch -q main
+expect_push blocked "blocked file on another branch" side
+
+new_push_repo; commit_file mobile/a.ts; git config --unset evo.privateTerms
+expect_push blocked "word list not configured" main
+
+new_push_repo; commit_file mobile/a.ts; rm "$repo.words"
+expect_push blocked "word list missing" main
+
+new_push_repo; commit_file mobile/a.ts; echo >> "$repo.words"
+expect_push blocked "word list with a blank line" main
+
+new_push_repo; git push -q origin main:old
+expect_push allowed "deleting a remote branch" --delete old
 
 echo "$count checks passed"

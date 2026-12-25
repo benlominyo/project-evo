@@ -18,6 +18,18 @@ These rules apply to everyone, human or agent, working in this repository.
 - If something private is pushed, tell the owner at once. Deleting it in a
   later commit does not remove it from history.
 
+## Set up the push guard
+
+The guard stops a push that contains private information. Run both commands in
+every new clone. The word list comes from the private project archive.
+
+```bash
+git config core.hooksPath .github/hooks
+git config evo.privateTerms /path/to/private-terms.txt
+```
+
+After changing the guard, run `bash .github/check-commits.test.sh`.
+
 ## Privacy and security
 
 - Use synthetic data in development, tests, examples and screenshots.
